@@ -42,7 +42,14 @@ uvicorn app.main:app --reload
 
 ### 5. Run Celery
 ```bash
-celery -A app.workers.celery_app worker --loglevel=info --pool=solo -Q critical,high,normal,low
+# Critical Worker (highest priority)
+celery -A app.workers.celery_app worker --pool=solo -Q critical --loglevel=info
+
+# High priority
+celery -A app.workers.celery_app worker --pool=solo -Q high --loglevel=info
+
+# Normal + Low priority
+celery -A app.workers.celery_app worker --pool=solo -Q normal,low --loglevel=info
 ```
 
 ## API Docs
