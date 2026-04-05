@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from app.repositories.notification_repo import NotificationRepository
 from app.workers.tasks import send_notification_task
 from app.services.preference_service import PreferenceService
@@ -19,7 +20,7 @@ class NotificationService:
 
         # Rate limiting
         if not check_rate_limit(data["user_id"]):
-            raise Exception("Rate limit exceeded")
+            raise HTTPException(status_code=429, detail="Rate limit exceeded")
         
         # Apply user preferences
         prefs = await PreferenceService.get_preferences(data["user_id"])
@@ -29,14 +30,23 @@ class NotificationService:
         ]
 
         if not allowed_channels:
-            raise Exception("No allowed channels for user")
+            raise HTTPException(
+                status_code=400,
+                detail="No allowed channels for user"
+            )
 
         data["channels"] = allowed_channels
 
         # Render template
-        message = await TemplateService.render(
-            data["template_id"], data["payload"]
-        )
+        try:
+            message = await TemplateService.render(
+                data["template_id"], data["payload"]
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=404,
+                detail="Template not found"
+            )
 
         data["message"] = message
 
