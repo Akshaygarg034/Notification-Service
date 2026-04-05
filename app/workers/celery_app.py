@@ -7,4 +7,10 @@ celery = Celery(
     backend=settings.REDIS_URL,
 )
 
+celery.conf.task_routes = {
+    "app.workers.tasks.send_notification_task": {
+        "queue": "default"
+    },
+}
+
 celery.autodiscover_tasks(["app.workers"])

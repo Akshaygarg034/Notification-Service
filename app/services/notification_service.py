@@ -38,7 +38,18 @@ class NotificationService:
         # ✅ Save notification
         notification = await NotificationRepository.create(data)
 
-        # ✅ Send async
-        send_notification_task.delay(notification)
+        priority_queue_map = {
+            "critical": "critical",
+            "high": "high",
+            "normal": "normal",
+            "low": "low"
+        }
+
+        queue = priority_queue_map.get(data["priority"], "normal")
+
+        send_notification_task.apply_async(
+            args=[notification],
+            queue=queue
+        )
 
         return notification
