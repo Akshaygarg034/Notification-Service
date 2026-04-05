@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+from app.core.logging import logger
 from app.repositories.notification_repo import NotificationRepository
 from app.workers.tasks import send_notification_task
 from app.services.preference_service import PreferenceService
@@ -10,8 +11,8 @@ class NotificationService:
 
     @staticmethod
     async def create_notification(data: dict):
-
         # Idempotency
+        logger.info(f"Checking idempotency for key {data['idempotency_key']}")
         existing = await NotificationRepository.get_by_idempotency(
             data["idempotency_key"]
         )
@@ -19,10 +20,12 @@ class NotificationService:
             return existing
 
         # Rate limiting
+        logger.info(f"Applying rate limit for user {data['user_id']}")
         if not check_rate_limit(data["user_id"]):
             raise HTTPException(status_code=429, detail="Rate limit exceeded")
         
         # Apply user preferences
+        logger.info(f"Filtering channels based on preferences")
         prefs = await PreferenceService.get_preferences(data["user_id"])
 
         allowed_channels = [
@@ -38,6 +41,7 @@ class NotificationService:
         data["channels"] = allowed_channels
 
         # Render template
+        logger.info(f"Rendering template {data['template_id']}")
         try:
             message = await TemplateService.render(
                 data["template_id"], data["payload"]
@@ -51,6 +55,7 @@ class NotificationService:
         data["message"] = message
 
         # Save notification
+        logger.info(f"Saving notification to DB")
         notification = await NotificationRepository.create(data)
 
         priority_queue_map = {
@@ -62,6 +67,7 @@ class NotificationService:
 
         queue = priority_queue_map.get(data["priority"], "normal")
 
+        logger.info(f"Sending to queue: {queue}")
         send_notification_task.apply_async(
             args=[notification],
             queue=queue

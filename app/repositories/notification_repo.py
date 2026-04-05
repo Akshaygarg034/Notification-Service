@@ -29,3 +29,8 @@ class NotificationRepository:
             {"_id": notification_id},
             {"$set": {"status": status}}
         )
+
+    @staticmethod
+    async def get_by_user(user_id: str):
+        cursor = db.notifications.find({"user_id": user_id})
+        return await cursor.to_list(length=100)
