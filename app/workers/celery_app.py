@@ -7,10 +7,16 @@ celery = Celery(
     backend=settings.REDIS_URL,
 )
 
-celery.conf.task_routes = {
-    "app.workers.tasks.send_notification_task": {
-        "queue": "default"
-    },
+# 👇 Define queues explicitly
+celery.conf.task_queues = {
+    "critical": {},
+    "high": {},
+    "normal": {},
+    "low": {},
 }
 
+# Optional default
+celery.conf.task_default_queue = "normal"
+
+# 👇 Make sure tasks are discovered
 celery.autodiscover_tasks(["app.workers"])

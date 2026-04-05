@@ -5,6 +5,8 @@ import asyncio
 
 @celery.task(bind=True, max_retries=3)
 def send_notification_task(self, notification):
+    queue = self.request.delivery_info.get("routing_key")
+    print(f"[QUEUE: {queue}] Processing notification {notification['_id']}")
 
     async def update():
         await NotificationRepository.update_status(notification["_id"], "sent")
