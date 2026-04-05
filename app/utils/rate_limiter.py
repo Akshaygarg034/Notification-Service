@@ -5,7 +5,7 @@ from app.core.logging import logger
 r = redis.Redis.from_url(settings.REDIS_URL)
 
 
-def check_rate_limit(user_id: str, limit=2):
+def check_rate_limit(user_id: str, limit=100):
     logger.info(f"Rate limit check for user {user_id}")
     key = f"user:{user_id}:count"
 

@@ -17,3 +17,7 @@ class NotificationCreate(BaseModel):
     payload: Dict[str, str]
     priority: Priority
     idempotency_key: str
+
+
+class BatchNotification(BaseModel):
+    notifications: List[NotificationCreate]
