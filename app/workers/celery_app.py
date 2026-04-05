@@ -6,3 +6,5 @@ celery = Celery(
     broker=settings.REDIS_URL,
     backend=settings.REDIS_URL,
 )
+
+celery.autodiscover_tasks(["app.workers"])

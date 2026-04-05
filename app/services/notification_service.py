@@ -1,5 +1,7 @@
 from app.repositories.notification_repo import NotificationRepository
 from app.workers.tasks import send_notification_task
+from app.services.preference_service import PreferenceService
+from app.services.template_service import TemplateService
 
 
 class NotificationService:
@@ -7,16 +9,36 @@ class NotificationService:
     @staticmethod
     async def create_notification(data: dict):
 
-        # Idempotency
+        # ✅ Idempotency
         existing = await NotificationRepository.get_by_idempotency(
             data["idempotency_key"]
         )
         if existing:
             return existing
 
+        # ✅ Apply user preferences
+        prefs = await PreferenceService.get_preferences(data["user_id"])
+
+        allowed_channels = [
+            ch for ch in data["channels"] if prefs.get(ch, False)
+        ]
+
+        if not allowed_channels:
+            raise Exception("No allowed channels for user")
+
+        data["channels"] = allowed_channels
+
+        # ✅ Render template
+        message = await TemplateService.render(
+            data["template_id"], data["payload"]
+        )
+
+        data["message"] = message
+
+        # ✅ Save notification
         notification = await NotificationRepository.create(data)
 
-        # Send async
+        # ✅ Send async
         send_notification_task.delay(notification)
 
         return notification
